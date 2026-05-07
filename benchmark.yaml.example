@@ -1,0 +1,377 @@
+connection:
+  uri: "mongodb://localhost:27017"
+  database: "benchmark_db"
+  connect_timeout: "10s"
+  socket_timeout: "30s"
+  max_conn_idle_time: "5m"
+  min_pool_size: 10
+  max_pool_size: 200
+
+# Data generation configuration.
+#
+# Schema modes:
+#   1. No schema / enum-only schema: Uses the built-in default document
+#      with optional enum overrides (backward compatible).
+#   2. Full custom schema: Define any document structure — all field types supported.
+#
+# Supported field types:
+#   string    - Generators: random, numeric_id, uuid, pattern, ipv4, country_abbr,
+#               username, email, phone, regex
+#   int       - Integer range via min/max
+#   float     - Float range via min/max, optional precision (decimal places)
+#   bool      - Random true/false
+#   enum      - Random pick from values list
+#   timestamp - Date range (min/max as RFC3339). format: "unix" returns epoch seconds
+#   null      - Always nil
+#   object    - Nested document with sub-fields
+#   array     - Array of elements (min_items/max_items/element)
+#
+# Special fields:
+#   ref         - Copy value from another field (supports chaining)
+#   value       - Static constant value (string, number, bool, null, etc.)
+#   offset_min/offset_max - Add random offset to a ref'd numeric value
+#
+# Pattern placeholders (for generator: "pattern"):
+#   {enum:a,b,c}    - Random pick from comma-separated list
+#   {digit:N}       - N random digits
+#   {letter:N}      - N random letters
+#   {int:min:max}   - Random integer in range
+#
+# --------------------------------------------------------------------------
+# Sample generated document (using the schema below):
+#
+#   {
+#     "txn_id": "38870106592039810797",
+#     "price": 49.80,
+#     "price_copy": 49.80,
+#     "exchange_rate": 1.0,
+#     "ref_id": null,
+#     "list_price": 6.56,
+#     "product_code": "provider_b.shop_c.136.5188818406",
+#     "confirm_time": 1711010375,
+#     "source_ip": "160.120.34.232",
+#     "provider": "provider_b",
+#     "region": null,
+#     "fee": 0.0,
+#     "external_id": "aff876240085d73160cba1509f99ff62",
+#     "provider_time": 1711010366,
+#     "sub_provider": "sub_a",
+#     "tax": 0.0,
+#     "currency_code": "GBP",
+#     "currency_code_copy": "GBP",
+#     "display_currency": "GBP",
+#     "last_modified": 1711010378,
+#     "extra_field_1": "",
+#     "extra_field_2": "",
+#     "extra_field_3": "",
+#     "extra_field_4": "",
+#     "extra_num_1": "",
+#     "extra_num_2": "",
+#     "extra_num_3": "",
+#     "extra_num_4": "",
+#     "extra_amount": "",
+#     "extra_currency": "",
+#     "final_price": 49.80,
+#     "is_sandbox": "N",
+#     "account_email": "john@example.com",
+#     "shop_code": "shop_b",
+#     "shop_partition": "shop_b-3",
+#     "server_id": "319",
+#     "platform": "android",
+#     "ad_source": null,
+#     "package_id": null,
+#     "metadata": {
+#       "app_id": "com.acme.shop_b.android",
+#       "context": {
+#         "app_ext": { "ext": "817124273912463517" },
+#         "sdk_ext": [],
+#         "app_id": "com.globex.shop_c.android",
+#         "device_id": "798c12956cc3b13a"
+#       },
+#       "extra_ext": "",
+#       "carrier": ""
+#     },
+#     "status": "3000",
+#     "created_time": 1711010364,
+#     "delivery_status": "2000",
+#     "delivery_time": 1711010376,
+#     "agg_price": 49.80,
+#     "agg_currency": "GBP",
+#     "agg_rate": 1.0,
+#     "agg_final": 49.80,
+#     "updated_time": 0,
+#     "account_id": "167341018381536",
+#     "geo_country": "GA",
+#     "geo_email": null,
+#     "geo_ip": "104.186.95.11",
+#     "geo_phone": null,
+#     "geo_phone_suffix": null,
+#     "display_name": "RobinWalker",
+#     "profile_id": "068932963212452339",
+#     "level": 194,
+#     "quantity": 275,
+#     "bonus": 0,
+#     "bonus_extra": 0
+#   }
+
+generate:
+  collection: "transactions"
+  count: 1000000
+  batch_size: 500
+  concurrency: 10
+  schema:
+    txn_id:
+      type: "string"
+      generator: "numeric_id"
+      length: 20
+    price:
+      type: "float"
+      min: 0.0
+      max: 99.99
+      precision: 2
+    price_copy:
+      ref: "price"
+    exchange_rate:
+      value: 1.0
+    ref_id:
+      type: "null"
+    list_price:
+      type: "float"
+      min: 0.0
+      max: 99.99
+      precision: 2
+    product_code:
+      type: "string"
+      generator: "pattern"
+      pattern: "{enum:provider_a,provider_b,provider_c}.{enum:shop_a,shop_b,shop_c}.{int:1:500}.{digit:10}"
+    confirm_time:
+      ref: "provider_time"
+      offset_min: 1
+      offset_max: 15
+    source_ip:
+      type: "string"
+      generator: "ipv4"
+    provider:
+      type: "enum"
+      values: ["provider_a", "provider_b", "provider_c"]
+    region:
+      type: "null"
+    fee:
+      value: 0.0
+    external_id:
+      type: "string"
+      generator: "regex"
+      pattern: "[0-9a-f]{32}"
+    provider_time:
+      ref: "created_time"
+      offset_min: 1
+      offset_max: 30
+    sub_provider:
+      type: "enum"
+      values: ["sub_a", "sub_b"]
+    tax:
+      value: 0.0
+    currency_code:
+      type: "enum"
+      values: ["USD", "EUR", "JPY", "CNY", "GBP"]
+    currency_code_copy:
+      ref: "currency_code"
+    display_currency:
+      ref: "currency_code"
+    last_modified:
+      ref: "confirm_time"
+      offset_min: 0
+      offset_max: 3
+    extra_field_1:
+      value: ""
+    extra_field_2:
+      value: ""
+    extra_field_3:
+      value: ""
+    extra_field_4:
+      value: ""
+    extra_num_1:
+      value: ""
+    extra_num_2:
+      value: ""
+    extra_num_3:
+      value: ""
+    extra_num_4:
+      value: ""
+    extra_amount:
+      value: ""
+    extra_currency:
+      value: ""
+    final_price:
+      ref: "price"
+    is_sandbox:
+      type: "enum"
+      values: ["N", "N", "N", "N", "Y"]
+    account_email:
+      type: "string"
+      generator: "email"
+    shop_code:
+      type: "enum"
+      values: ["shop_a", "shop_b", "shop_c", "shop_d"]
+    shop_partition:
+      type: "string"
+      generator: "pattern"
+      pattern: "{enum:shop_a,shop_b,shop_c,shop_d}-{int:1:10}"
+    server_id:
+      type: "string"
+      generator: "numeric_id"
+      length: 3
+    platform:
+      type: "enum"
+      values: ["all", "ios", "android"]
+    ad_source:
+      type: "null"
+    package_id:
+      type: "null"
+    metadata:
+      type: "object"
+      fields:
+        app_id:
+          type: "string"
+          generator: "pattern"
+          pattern: "com.{enum:acme,globex,initech}.{enum:shop_a,shop_b,shop_c}.android"
+        context:
+          type: "object"
+          fields:
+            app_ext:
+              type: "object"
+              fields:
+                ext:
+                  type: "string"
+                  generator: "numeric_id"
+                  length: 18
+            sdk_ext:
+              type: "array"
+              min_items: 0
+              max_items: 0
+              element:
+                type: "null"
+            app_id:
+              type: "string"
+              generator: "pattern"
+              pattern: "com.{enum:acme,globex,initech}.{enum:shop_a,shop_b,shop_c}.android"
+            device_id:
+              type: "string"
+              generator: "regex"
+              pattern: "[0-9a-f]{16}"
+        extra_ext:
+          value: ""
+        carrier:
+          value: ""
+    status:
+      type: "enum"
+      values: ["1000", "2000", "3000", "4000", "5000"]
+    created_time:
+      type: "timestamp"
+      format: "unix"
+      min: "2024-01-01T00:00:00Z"
+      max: "2025-12-31T23:59:59Z"
+    delivery_status:
+      type: "enum"
+      values: ["1000", "2000", "3000"]
+    delivery_time:
+      ref: "confirm_time"
+      offset_min: 0
+      offset_max: 3
+    agg_price:
+      ref: "price"
+    agg_currency:
+      ref: "currency_code"
+    agg_rate:
+      value: 1.0
+    agg_final:
+      ref: "price"
+    updated_time:
+      value: 0
+    account_id:
+      type: "string"
+      generator: "numeric_id"
+      length: 15
+    geo_country:
+      type: "string"
+      generator: "country_abbr"
+    geo_email:
+      type: "null"
+    geo_ip:
+      type: "string"
+      generator: "ipv4"
+    geo_phone:
+      type: "null"
+    geo_phone_suffix:
+      type: "null"
+    display_name:
+      type: "string"
+      generator: "username"
+    profile_id:
+      type: "string"
+      generator: "numeric_id"
+      length: 18
+    level:
+      type: "int"
+      min: 1
+      max: 300
+    quantity:
+      type: "int"
+      min: 1
+      max: 500
+    bonus:
+      value: 0
+    bonus_extra:
+      value: 0
+
+bench:
+  collection: "transactions"
+  concurrency: 50
+  duration: "1m"
+  rate_limit: 0
+  warmup: "5s"
+  sample_size: 5000
+  op_timeout: "30s"
+  operations:
+    - type: "point_read"
+      weight: 40
+      params:
+        key_field: "txn_id"
+        projected_fields: ["txn_id", "price", "account_id", "status"]
+
+    - type: "query"
+      weight: 25
+      params:
+        filter:
+          account_id:
+            source: "sample"
+          status:
+            source: "values"
+            values: ["3000"]
+        sort:
+          created_time: 1
+        limit: 30
+
+    - type: "single_write"
+      weight: 15
+      params:
+        mode: "insert"
+
+    - type: "batch_read"
+      weight: 10
+      params:
+        key_field: "txn_id"
+        batch_size: 25
+
+    - type: "multi_query"
+      weight: 5
+      params:
+        hash_key: "account_id"
+        hash_key_count: 10
+        concurrency: 10
+        limit: 30
+
+    - type: "scan"
+      weight: 5
+      params:
+        limit: 100
